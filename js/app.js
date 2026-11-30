@@ -23,8 +23,8 @@
     { n: 'Malam',   a: '#1E3A8A', b: '#4338CA', c: '#9D174D', d: '#A5B4FC' },
     { n: 'Fajar',   a: '#B45309', b: '#BE123C', c: '#7E22CE', d: '#FCD34D' }
   ];
-  const ORDER = ['hari', 'form', 'tg', 'tema'];
-  const TITLES = { hari: 'Hari ini', form: 'Pengingat baru', tg: 'Telegram', tema: 'Tampilan' };
+  const ORDER = ['hari', 'kal', 'form', 'tg', 'tema'];
+  const TITLES = { hari: 'Hari ini', kal: 'Kalender', form: 'Pengingat baru', tg: 'Telegram', tema: 'Tampilan' };
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -68,7 +68,7 @@
     set: Object.assign({ theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', preset: 0, wTitle: CONFIG.APP_NAME, wMsg: 'Jangan lewatkan hal penting. Kami kabari lewat Telegram.' }, load('rm_set', {})),
     setDirty: !!load('rm_setdirty', false),
     tg: load('rm_tg', { token: false, bot: '', chat: false }),
-    screen: 'hari', tab: 'hari', fk: 'Semua', editId: null,
+    screen: 'hari', from: 'hari', tab: 'hari', fk: 'Semua', editId: null, cal: null,
     F: null, installEvt: null
   };
   S.set.preset = Number(S.set.preset) || 0;
@@ -196,7 +196,7 @@
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (a.t.jam < b.t.jam ? -1 : 1));
   }
 
-  function kartuHtml(it, tab) {
+  function kartuHtml(it, tab, idx = 0) {
     const { t, key, late } = it; const done = t.doneKey === key;
     const meta = esc(t.kategori) + ' · ' + (t.ulang === 'Tidak' ? 'Sekali' : esc(t.ulang)) + (tab !== 'hari' ? ' · ' + esc(labelTgl(key)) : '');
     const rem = t.remind.length ? t.remind.join(', ') : 'tanpa pengingat';
@@ -205,7 +205,7 @@
       t.zoom ? '<span class="tag">Link Zoom tersimpan</span>' : '',
       t.butuhFoto ? `<span class="tag">${t.fotoUrl ? 'Foto tersimpan' : 'Perlu foto'}</span>` : ''
     ].join('');
-    return `<div class="card${late ? ' late' : ''}" data-card="${esc(t.id)}">
+    return `<div class="card${late ? ' late' : ''}" data-card="${esc(t.id)}" style="--i:${Math.min(idx, 8)}">
       <button type="button" class="chk" data-act="toggle" data-id="${esc(t.id)}" data-key="${key}" aria-pressed="${done}" aria-label="${done ? 'Batalkan selesai' : 'Tandai selesai'}: ${esc(t.judul)}"><span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
       <button type="button" class="card-body" data-act="edit" data-id="${esc(t.id)}" aria-label="Ubah: ${esc(t.judul)}">
         <span class="card-top"><span class="card-title${done ? ' is-done' : ''}">${esc(t.judul)}</span><span class="card-time">${esc(t.jam)}</span></span>
@@ -238,10 +238,11 @@
       }[S.tab];
       $('#list').innerHTML = `<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`;
     } else {
-      $('#list').innerHTML = items.map((i) => kartuHtml(i, S.tab)).join('');
+      $('#list').innerHTML = items.map((i, n) => kartuHtml(i, S.tab, n)).join('');
     }
     $('#banner').hidden = Api.enabled();
     if (!Api.enabled()) $('#banner').innerHTML = '<b>Mode lokal.</b> Data hanya tersimpan di HP ini dan Telegram belum aktif. Buka menu <b>Tema</b> lalu isi <b>Sambungan server</b> untuk sinkron dan notifikasi.';
+    renderKal();
   }
 
   // ============================================
@@ -313,10 +314,12 @@
     $('#btnSimpan').textContent = F.id ? 'Simpan perubahan' : 'Simpan pengingat';
   }
 
-  function bukaForm(id) {
+  function bukaForm(id, tgl) {
     const t = id ? cari(id) : null;
+    if (S.screen !== 'form') S.from = S.screen;
     S.editId = t ? t.id : null;
     S.F = t ? { id: t.id, judul: t.judul, kategori: t.kategori, tanggal: t.tanggal, jam: t.jam, remind: t.remind.slice(), ulang: t.ulang, zoom: t.zoom, butuhFoto: t.butuhFoto } : defaultForm();
+    if (!t && tgl) { S.F.tanggal = tgl; if (tgl !== hariIni()) S.F.jam = '09:00'; }
     isiForm();
     const fl = $('#fotoLink'); if (fl) { fl.hidden = !(t && t.fotoUrl); if (t && t.fotoUrl) fl.href = t.fotoUrl; }
     go('form');
@@ -341,7 +344,8 @@
     save('rm_tugas', S.tugas);
     antri({ op: 'upsert', task: t });
     S.tab = terjadiPada(t, hariIni()) ? 'hari' : 'mendatang';
-    renderList(); go('hari');
+    renderList();
+    if (S.from === 'kal') { setKal(t.tanggal); renderKal(); go('kal'); } else go('hari');
     toast(lama ? 'Perubahan tersimpan.' : 'Pengingat tersimpan.');
   }
 
@@ -356,7 +360,7 @@
     const id = S.F.id; if (!id) return;
     S.tugas = S.tugas.filter((t) => t.id !== id); save('rm_tugas', S.tugas);
     antri({ op: 'delete', id });
-    renderList(); go('hari'); toast('Pengingat dihapus.');
+    renderList(); go(S.from === 'kal' ? 'kal' : 'hari'); toast('Pengingat dihapus.');
   }
 
   // ============================================
@@ -447,6 +451,67 @@
   }
 
   // ============================================
+  // KALENDER (gaya iPhone: titik kecil pada tanggal yang punya acara)
+  // ============================================
+  const WD = [['S', 'Senin'], ['S', 'Selasa'], ['R', 'Rabu'], ['K', 'Kamis'], ['J', 'Jumat'], ['S', 'Sabtu'], ['M', 'Minggu']];
+  const bulanAwal = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  const acaraPada = (tgl) => S.tugas.filter((t) => terjadiPada(t, tgl)).sort((a, b) => (a.jam < b.jam ? -1 : 1));
+  function setKal(tgl) { S.cal = { y: +tgl.slice(0, 4), m: +tgl.slice(5, 7) - 1, sel: tgl }; }
+
+  function renderKalList() {
+    const sel = S.cal.sel, list = acaraPada(sel), selesai = list.filter((t) => t.doneKey === sel).length;
+    $('#kalHead').innerHTML = `<div><div class="kal-date">${esc(fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' }))}</div><div class="kal-count">${list.length ? `${selesai} dari ${list.length} selesai` : 'Tidak ada acara'}</div></div><button type="button" class="kal-add" data-act="kalAdd">+ Tambah</button>`;
+    $('#kalList').innerHTML = list.length
+      ? list.map((t, i) => kartuHtml({ t, key: sel, late: false }, 'hari', i)).join('')
+      : '<div class="empty"><b>Tidak ada acara</b>Tekan Tambah untuk membuat acara di tanggal ini.</div>';
+  }
+
+  function renderKal(dir) {
+    const box = $('#kalBox'); if (!box || !S.cal) return;
+    const { y, m, sel } = S.cal, first = bulanAwal(y, m), hari = hariIni();
+    const start = addDays(first, -((hariMinggu(first) + 6) % 7));           // pekan dimulai Senin
+    let cells = '';
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(start, i), ev = acaraPada(d), has = ev.length > 0, all = has && ev.every((t) => t.doneKey === d);
+      const cls = ['day', d.slice(0, 7) !== first.slice(0, 7) ? 'out' : '', d === hari ? 'today' : '', d === sel ? 'sel' : '', has ? 'has' : '', all ? 'alldone' : ''].filter(Boolean).join(' ');
+      const lbl = fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (has ? `, ${ev.length} acara` : ', tidak ada acara');
+      cells += `<button type="button" class="${cls}" data-act="day" data-v="${d}" aria-label="${esc(lbl)}" aria-pressed="${d === sel}"><span class="n">${+d.slice(8)}</span><i class="dot"></i></button>`;
+    }
+    box.innerHTML = `<div class="cal-top"><h2 class="cal-month">${esc(fmt(first, { month: 'long', year: 'numeric' }))}</h2>
+      <div class="cal-btns"><button type="button" class="cal-now" data-act="calNow">Hari ini</button>
+      <button type="button" class="cal-btn" data-act="calPrev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="cal-btn" data-act="calNext" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="cal-wd">${WD.map((w) => `<span title="${w[1]}">${w[0]}</span>`).join('')}</div>
+      <div class="cal-grid${dir ? ' sl-' + dir : ''}">${cells}</div>`;
+    renderKalList();
+  }
+
+  function geserBulan(delta) {
+    let { y, m } = S.cal; m += delta;
+    if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+    const awal = bulanAwal(y, m), h = hariIni();
+    S.cal = { y, m, sel: h.slice(0, 7) === awal.slice(0, 7) ? h : awal };
+    renderKal(delta > 0 ? 'next' : 'prev');
+  }
+
+  function pilihHari(tgl) {
+    const bulanIni = bulanAwal(S.cal.y, S.cal.m).slice(0, 7);
+    if (tgl.slice(0, 7) !== bulanIni) { const dir = tgl > S.cal.sel ? 'next' : 'prev'; setKal(tgl); renderKal(dir); return; }
+    S.cal.sel = tgl;
+    $$('.day.sel').forEach((b) => { b.classList.remove('sel'); b.setAttribute('aria-pressed', 'false'); });
+    const b = $(`.day[data-v="${tgl}"]`); if (b) { b.classList.add('sel'); b.setAttribute('aria-pressed', 'true'); }   // transisi lingkaran halus
+    renderKalList();
+  }
+
+  // geser kiri/kanan untuk ganti bulan
+  let tx = 0, ty = 0;
+  $('#scr-kal').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  $('#scr-kal').addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 55 && Math.abs(dy) < 40 && e.target.closest('.cal')) geserBulan(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // ============================================
   // NAVIGASI SPA (transisi halus, 0ms)
   // ============================================
   function go(v) {
@@ -461,15 +526,23 @@
     setTimeout(() => old.classList.remove('leave-left', 'from-right'), 320);
     S.screen = v;
     $$('.nav button').forEach((b) => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const nav = $('.nav'); nav.dataset.v = v; nav.style.setProperty('--i', ORDER.indexOf(v));
     judulHeader();
+    if (v === 'kal') renderKal();
     if (v === 'tg') renderTg();
     if (v === 'tema') { renderTema(); renderInstall(); }
   }
   function judulHeader() {
-    $('#title').textContent = S.screen === 'form' ? (S.editId ? 'Ubah pengingat' : 'Pengingat baru') : TITLES[S.screen];
-    $('#subtitle').textContent = S.screen === 'hari' ? fmt(hariIni(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-      : S.screen === 'form' ? 'Atur waktu dan pengingat bertahap'
-        : S.screen === 'tg' ? 'Notifikasi ke HP' : 'Mode dan warna gradasi';
+    const judul = S.screen === 'form' ? (S.editId ? 'Ubah pengingat' : 'Pengingat baru') : TITLES[S.screen];
+    const sub = S.screen === 'hari' ? fmt(hariIni(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : S.screen === 'kal' ? 'Titik kecil = ada acara'
+        : S.screen === 'form' ? 'Atur waktu dan pengingat bertahap'
+          : S.screen === 'tg' ? 'Notifikasi ke HP' : 'Mode dan warna gradasi';
+    const t = $('#title'), st = $('#subtitle');
+    if (t.textContent !== judul || st.textContent !== sub) {
+      [t, st].forEach((e) => { e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap'); });   // animasi judul saat pindah menu
+    }
+    t.textContent = judul; st.textContent = sub;
   }
 
   // ============================================
@@ -500,7 +573,7 @@
         S.F.remind.sort((x, y) => REMIND.indexOf(x) - REMIND.indexOf(y));
         $('#f-remind').innerHTML = chipsHtml(REMIND, S.F.remind, 'fremind'); break;
       }
-      case 'batalForm': go('hari'); break;
+      case 'batalForm': go(S.from && S.from !== 'form' ? S.from : 'hari'); break;
       case 'hapus': hapusForm(); break;
       case 'toggleTheme': case 'mode':
         S.set.theme = a === 'mode' ? v : (S.set.theme === 'dark' ? 'light' : 'dark');
@@ -510,6 +583,11 @@
       case 'skipWelcome': tutupSambut(); break;
       case 'install': pasang(); break;
       case 'conn': simpanConn(); break;
+      case 'day': pilihHari(v); break;
+      case 'calPrev': geserBulan(-1); break;
+      case 'calNext': geserBulan(1); break;
+      case 'calNow': setKal(hariIni()); renderKal(); break;
+      case 'kalAdd': bukaForm(null, S.cal.sel); break;
       case 'fotoPilih': $('#mfFile').click(); break;
       case 'fotoLewati': tutupFoto(); break;
       case 'tgToken': case 'tgHubungkan': case 'tgTes': case 'tgPutus': aksiTg(a, el); break;
@@ -536,6 +614,7 @@
   // ============================================
   function init() {
     applyTheme();
+    setKal(hariIni());
     judulHeader();
     S.F = defaultForm();
     renderList(); renderTg(); renderTema(); renderInstall();

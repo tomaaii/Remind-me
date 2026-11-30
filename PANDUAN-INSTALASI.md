@@ -140,3 +140,11 @@ Pengingat tetap berbunyi walau aplikasi ditutup, karena dikirim dari server Goog
 - **GitHub Pages gratis hanya untuk repo Public.** Karena itu kunci API sengaja tidak disimpan di berkas.
 - Pemicu Google Apps Script akun gratis dibatasi waktu eksekusi harian. Pemakaian pribadi seperti ini jauh di bawah batas.
 - Siapa pun yang punya URL `/exec` **dan** kunci API bisa mengakses datamu. Jangan bagikan kunci.
+
+
+## Pembaruan: Kalender, tombol Tambah, layar penuh
+
+- **Kalender**: menu kedua di bawah. Titik kecil pada tanggal = ada acara (titik hijau = semua selesai). Ketuk tanggal untuk melihat acaranya, geser kiri/kanan untuk ganti bulan.
+- **Tombol Tambah** bulat besar di tengah menu bawah.
+- **Layar penuh**: aplikasi kini memenuhi layar di semua HP. Browser biasa tidak bisa disembunyikan bilah alamatnya; pasang ke layar depan (Tambahkan ke Layar Utama) untuk tampilan layar penuh sebenarnya.
+- Setelah update ke GitHub (`git add .`, `git commit -m "kalender"`, `git push`), tutup lalu buka ulang aplikasi 1-2 kali agar versi baru (service worker v2) aktif.

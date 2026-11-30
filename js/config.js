@@ -7,10 +7,10 @@
  */
 const CONFIG = {
   // URL Web App GAS yang berakhiran /exec  (Deploy > New deployment > Web app)
-  GAS_URL: 'https://script.google.com/macros/s/AKfycbxFLQJzegt5p6ALz3baswChc_QpVFuKf8BUvyS4-lZLMm1zIi8JwLeTnU02x1FbYDbk/exec',
+  GAS_URL: 'https://script.google.com/macros/s/XXXX/exec',
 
   // Kunci API dari Execution Log setupAppEnvironment() (atau jalankan tampilkanInfo())
-  API_KEY: '682c4a026d824c808ba35503acb170fe',
+  API_KEY: '',
 
   // Zona waktu (WIB)
   TZ: 'Asia/Jakarta',
