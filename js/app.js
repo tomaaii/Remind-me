@@ -214,7 +214,8 @@
         <span class="card-meta">${meta}</span>
         <span class="card-meta">Ingatkan: ${esc(rem)}</span>
         ${tags ? `<span class="tags">${tags}</span>` : ''}
-      </button></div>`;
+      </button>
+      ${done ? '' : `<button type="button" class="alarm-btn" data-act="alarm" data-id="${esc(t.id)}" data-key="${key}" aria-label="Pasang alarm HP: ${esc(t.judul)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M5 4.5L3 6.5M19 4.5l2 2"/></svg></button>`}</div>`;
   }
 
   function chipsHtml(daftar, aktif, act) {
@@ -461,6 +462,24 @@
   }
 
   // ============================================
+  // ALARM HP (Android): buka aplikasi Jam bawaan dengan jam & nama terisi
+  // Alarm berbunyi di volume ALARM, bukan volume notifikasi.
+  // ============================================
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  function alarmHp(judul, tgl, jam) {
+    if (!isAndroid) { toast('Alarm HP hanya untuk Android.', true); return; }
+    if (!tgl || !/^\d{2}:\d{2}$/.test(jam || '')) { toast('Isi tanggal dan jam dulu.', true); return; }
+    const selisih = Date.parse(tgl + 'T' + jam + ':00+07:00') - Date.now();
+    if (selisih <= 0) { toast('Waktu acara sudah lewat.', true); return; }
+    if (selisih > 86400000) { toast('Alarm HP hanya untuk 24 jam ke depan. Pasang lagi saat hari-H.', true); return; }
+    const [hh, mm] = jam.split(':').map(Number);
+    const url = 'intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=' + hh +
+      ';i.android.intent.extra.alarm.MINUTES=' + mm + ';S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(judul || 'Pengingat') + ';end';
+    toast('Membuka Jam. Tekan Simpan di sana.');
+    const a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ============================================
   // KALENDER (gaya iPhone: titik kecil pada tanggal yang punya acara)
   // ============================================
   const WD = [['S', 'Senin'], ['S', 'Selasa'], ['R', 'Rabu'], ['K', 'Kamis'], ['J', 'Jumat'], ['S', 'Sabtu'], ['M', 'Minggu']];
@@ -597,6 +616,8 @@
       case 'install': pasang(); break;
       case 'conn': simpanConn(); break;
       case 'menu': go(GRUP_SET.includes(S.screen) ? (S.balik || 'hari') : 'set'); break;
+      case 'alarm': { const t = cari(el.dataset.id); if (t) alarmHp(t.judul, el.dataset.key, t.jam); break; }
+      case 'alarmForm': alarmHp($('#f-judul').value.trim(), $('#f-tgl').value, $('#f-jam').value); break;
       case 'day': pilihHari(v); break;
       case 'calPrev': geserBulan(-1); break;
       case 'calNext': geserBulan(1); break;
@@ -627,6 +648,7 @@
   // INIT — tampil instan dari localStorage, lalu segarkan dari server
   // ============================================
   function init() {
+    if (isAndroid) document.documentElement.classList.add('is-android');
     applyTheme();
     setKal(hariIni());
     judulHeader();

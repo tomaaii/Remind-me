@@ -160,3 +160,13 @@ Memakai layanan gratis CallMeBot, khusus untuk nomor Anda sendiri. Telegram teta
 5. Buka aplikasi → ikon garis tiga (kanan atas) → **Notifikasi** → kartu WhatsApp → isi nomor (format 628xxxxxxxxxx) dan kunci API → **Simpan WhatsApp** → **Kirim pesan tes**.
 
 Catatan: WhatsApp satu arah, jadi tidak ada tombol Selesai/Tunda. Centang di aplikasi atau lewat Telegram. CallMeBot adalah layanan pihak ketiga tanpa jaminan, jadi sebaiknya Telegram tetap jadi jalur utama.
+
+## Tambahan: Alarm HP (Android, volume alarm)
+
+Notifikasi Telegram/WhatsApp mengikuti volume notifikasi. Agar bunyi di volume **alarm**, aplikasi bisa membuka aplikasi Jam bawaan HP dengan jam dan nama acara sudah terisi.
+
+- Di kartu acara ada ikon jam kecil (hanya tampil di Android). Di form acara ada tombol **Pasang alarm HP**.
+- Tekan, aplikasi Jam terbuka dengan alarm terisi, lalu tekan **Simpan** di sana.
+- Alarm dibunyikan pada jam mulai acara dan hanya untuk 24 jam ke depan (alarm sekali bunyi). Untuk acara yang lebih jauh, pasang saat hari-H.
+- Jika Chrome atau HyperOS menanyakan izin membuka aplikasi Jam, pilih **Buka/Izinkan**. Jika tidak terjadi apa-apa, coba buka aplikasi dari Chrome (bukan layar depan), karena sebagian HP membatasi cara ini.
+- Atur volume alarm di Pengaturan → Suara dan getaran → Volume → Alarm.
