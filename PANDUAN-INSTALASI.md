@@ -148,3 +148,15 @@ Pengingat tetap berbunyi walau aplikasi ditutup, karena dikirim dari server Goog
 - **Tombol Tambah** bulat besar di tengah menu bawah.
 - **Layar penuh**: aplikasi kini memenuhi layar di semua HP. Browser biasa tidak bisa disembunyikan bilah alamatnya; pasang ke layar depan (Tambahkan ke Layar Utama) untuk tampilan layar penuh sebenarnya.
 - Setelah update ke GitHub (`git add .`, `git commit -m "kalender"`, `git push`), tutup lalu buka ulang aplikasi 1-2 kali agar versi baru (service worker v2) aktif.
+
+## Tambahan: Pengingat ke WhatsApp (opsional, gratis)
+
+Memakai layanan gratis CallMeBot, khusus untuk nomor Anda sendiri. Telegram tetap bisa dipakai bersamaan.
+
+1. Perbarui `Kode.gs` di Apps Script dengan versi baru, lalu **Deploy → Kelola deployment → Edit (ikon pensil) → Versi baru → Deploy**. URL tidak berubah.
+2. Di HP, tambahkan kontak bot CallMeBot (nomor terbaru ada di https://www.callmebot.com/blog/free-api-whatsapp-messages/).
+3. Dari WhatsApp, kirim ke kontak itu persis: `I allow callmebot to send me messages`.
+4. Tunggu balasan berisi **kunci API** (jika belum datang dalam 2 menit, coba lagi setelah 24 jam).
+5. Buka aplikasi → ikon garis tiga (kanan atas) → **Notifikasi** → kartu WhatsApp → isi nomor (format 628xxxxxxxxxx) dan kunci API → **Simpan WhatsApp** → **Kirim pesan tes**.
+
+Catatan: WhatsApp satu arah, jadi tidak ada tombol Selesai/Tunda. Centang di aplikasi atau lewat Telegram. CallMeBot adalah layanan pihak ketiga tanpa jaminan, jadi sebaiknya Telegram tetap jadi jalur utama.

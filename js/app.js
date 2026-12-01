@@ -23,8 +23,10 @@
     { n: 'Malam',   a: '#1E3A8A', b: '#4338CA', c: '#9D174D', d: '#A5B4FC' },
     { n: 'Fajar',   a: '#B45309', b: '#BE123C', c: '#7E22CE', d: '#FCD34D' }
   ];
-  const ORDER = ['hari', 'kal', 'form', 'tg', 'tema'];
-  const TITLES = { hari: 'Hari ini', kal: 'Kalender', form: 'Pengingat baru', tg: 'Telegram', tema: 'Tampilan' };
+  const ORDER = ['hari', 'form', 'kal', 'set', 'tg', 'tema'];
+  const GRUP_SET = ['set', 'tg', 'tema'];
+  const POS_NAV = { hari: '16.667%', form: '50%', kal: '83.333%' };
+  const TITLES = { hari: 'Hari ini', kal: 'Kalender', set: 'Pengaturan', form: 'Pengingat baru', tg: 'Notifikasi', tema: 'Tampilan' };
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -370,6 +372,8 @@
     const { token, bot, chat } = S.tg;
     const dot = $('#tgDot'); dot.className = 'dot' + (token && chat ? ' on' : token ? ' half' : '');
     $('#tgState').textContent = token && chat ? 'Terhubung' + (bot ? ' ke @' + bot : '') : token ? 'Token tersimpan, belum ada chat' : 'Belum terhubung';
+    $('#waDot').className = 'dot' + (S.tg.wa ? ' on' : '');
+    $('#waState').textContent = S.tg.wa ? 'WhatsApp terhubung ' + (S.tg.waTel || '') : 'WhatsApp belum terhubung';
     $('#tgHint').textContent = token && chat
       ? 'Pengingat dikirim ke Telegram kamu. Tombol Selesai dan Tunda di pesan akan memperbarui aplikasi.'
       : token ? 'Buka bot' + (bot ? ' @' + bot : '') + ' di Telegram, kirim /start, lalu tekan Cek koneksi.'
@@ -384,11 +388,17 @@
       if (!tk) { toast('Tempel token bot dulu.', true); $('#tg-token').focus(); return; }
       body.token = tk;
     }
+    if (nama === 'waSimpan') {
+      const n = $('#wa-tel').value.trim(), k = $('#wa-key').value.trim();
+      if (!n || !k) { toast('Isi nomor dan kunci API dulu.', true); return; }
+      body.nomor = n; body.kunciWa = k;
+    }
     btn.disabled = true;
     try {
       const r = await Api.post(nama, body);
       if (r.data && r.data.tg) { S.tg = r.data.tg; save('rm_tg', S.tg); renderTg(); }
       if (nama === 'tgToken') $('#tg-token').value = '';
+      if (nama === 'waSimpan' && r.success !== false) { $('#wa-tel').value = ''; $('#wa-key').value = ''; }
       toast(r.message || 'Berhasil.');
     } catch (e) { toast(e.message, true); }
     finally { btn.disabled = false; }
@@ -525,8 +535,10 @@
     nu.classList.remove('from-right', 'leave-left'); nu.classList.add('active');
     setTimeout(() => old.classList.remove('leave-left', 'from-right'), 320);
     S.screen = v;
+    const mb = $('#btnMenu'); if (mb) mb.setAttribute('aria-expanded', String(GRUP_SET.includes(v)));
+    if (!GRUP_SET.includes(v)) S.balik = v;
     $$('.nav button').forEach((b) => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    const nav = $('.nav'); nav.dataset.v = v; nav.style.setProperty('--i', ORDER.indexOf(v));
+    const nav = $('.nav'); nav.dataset.v = v; if (POS_NAV[v]) nav.style.setProperty('--p', POS_NAV[v]);
     judulHeader();
     if (v === 'kal') renderKal();
     if (v === 'tg') renderTg();
@@ -536,6 +548,7 @@
     const judul = S.screen === 'form' ? (S.editId ? 'Ubah pengingat' : 'Pengingat baru') : TITLES[S.screen];
     const sub = S.screen === 'hari' ? fmt(hariIni(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       : S.screen === 'kal' ? 'Titik kecil = ada acara'
+        : S.screen === 'set' ? 'Atur aplikasi'
         : S.screen === 'form' ? 'Atur waktu dan pengingat bertahap'
           : S.screen === 'tg' ? 'Notifikasi ke HP' : 'Mode dan warna gradasi';
     const t = $('#title'), st = $('#subtitle');
@@ -583,6 +596,7 @@
       case 'skipWelcome': tutupSambut(); break;
       case 'install': pasang(); break;
       case 'conn': simpanConn(); break;
+      case 'menu': go(GRUP_SET.includes(S.screen) ? (S.balik || 'hari') : 'set'); break;
       case 'day': pilihHari(v); break;
       case 'calPrev': geserBulan(-1); break;
       case 'calNext': geserBulan(1); break;
@@ -590,7 +604,7 @@
       case 'kalAdd': bukaForm(null, S.cal.sel); break;
       case 'fotoPilih': $('#mfFile').click(); break;
       case 'fotoLewati': tutupFoto(); break;
-      case 'tgToken': case 'tgHubungkan': case 'tgTes': case 'tgPutus': aksiTg(a, el); break;
+      case 'tgToken': case 'tgHubungkan': case 'tgTes': case 'tgPutus': case 'waSimpan': case 'waTes': case 'waPutus': aksiTg(a, el); break;
       case 'tgDemo': { const r = $('#tgReply'); r.hidden = true; void r.offsetWidth; r.textContent = el.dataset.v; r.hidden = false; break; }
     }
   });
